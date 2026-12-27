@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full adder simulator</title>
+<meta name="claude:search" content="An interactive 8-bit ripple-carry adder simulator for computer science students. Set two binary numbers, then step through each full adder gate by gate (XOR, AND, OR) and watch the wires light up as sum and carry bits are worked out. Includes a predict mode, gate truth tables and an overflow demo, like a logic circuit simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#f1f1f2);--card:light-dark(#f8f8f9,#1d1f22);--mute:light-dark(#5b5e64,#9da0a6);--line:light-dark(#c9cbd0,#33363b);--off:light-dark(#83868c,#6a6e75);--unk:light-dark(#c3c5ca,#3a3d42);--on:light-dark(#1f66e0,#4d8fff);--soft:light-dark(#dce8ff,#16294d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+header,main,footer{max-width:1240px;margin:auto;padding:0 16px}
+header{padding-top:28px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:500;margin:0 0 8px}
+h2{font-size:20px;font-weight:500;margin:0 0 10px;line-height:1.2}
+header p{margin:0;color:var(--mute);max-width:70ch}
+main{display:grid;gap:16px;padding-top:20px;padding-bottom:16px}
+.top{display:flex;flex-wrap:wrap;gap:20px 32px;align-items:flex-start}
+.top>div{flex:1 1 300px}.top>.nums{flex:2 1 460px;max-width:680px}
+.card{background:var(--card);border-radius:14px;padding:18px}
+.grid{display:grid;grid-template-columns:3.4em repeat(9,minmax(0,1fr)) 4.8em;gap:5px 3px;align-items:center;font-family:'Geist Mono',ui-monospace,monospace}
+.gh{font-size:12px;color:var(--mute);text-align:center;border-radius:6px;padding:2px 0}
+.gh.cur{background:var(--on);color:#fff}
+.rl{font:500 15px Geist,sans-serif}
+.bit,.sm{height:44px;border-radius:8px;font:500 20px 'Geist Mono',monospace;display:grid;place-items:center}
+.bit{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;padding:0}
+.bit.one{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.bit.cur{outline:3px solid var(--on);outline-offset:1px}
+.cy{height:28px;display:grid;place-items:center;border-radius:6px;font-size:15px;color:var(--mute)}
+.cy.k1{color:var(--on);font-weight:700}
+.cy.cur{background:var(--soft)}
+.sm{border:1.5px dashed var(--line);color:var(--mute)}
+.sm.k{border-style:solid;color:var(--ink)}
+.sm.k1{background:var(--on);border-color:var(--on);color:#fff}
+.sm.cur{outline:3px solid var(--on);outline-offset:1px}
+.rule{grid-column:1/-1;height:2px;background:var(--ink);margin:2px 0}
+.dec{font:500 18px Geist,sans-serif;text-align:center}
+input[type=number]{width:100%;height:44px;font:500 16px Geist,sans-serif;padding:0 6px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:center}
+.res{margin:14px 0 0;font-size:15px;color:var(--mute);min-height:1.5em}
+.res b{color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.b{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px Geist,sans-serif;cursor:pointer}
+button.b:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--on);border-color:var(--on);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+.lbl{font-size:13px;color:var(--mute);margin:16px 0 6px}
+label.tg{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+label.tg input{width:22px;height:22px;accent-color:var(--on)}
+input[type=range]{width:140px;flex:none;accent-color:var(--on)}
+.bar{height:6px;background:var(--bg);border-radius:9px;margin-top:16px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--on);width:0;transition:width .25s}
+.dh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:baseline}
+.dh span{color:var(--mute);font-size:14px}
+svg{display:block;width:100%;max-width:1000px;margin:8px auto 0;height:auto;min-width:600px}
+.w{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.w.unk{stroke:var(--unk);stroke-dasharray:2 7}
+.w.off{stroke:var(--off)}
+.w.on{stroke:var(--on);stroke-width:5;filter:drop-shadow(0 0 3px rgba(31,102,224,.35))}
+.w.live{stroke-width:6}
+.halo{stroke:var(--card);stroke-width:12;fill:none}
+.dot.unk{fill:var(--unk)}.dot.off{fill:var(--off)}.dot.on{fill:var(--on)}
+.gate{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
+.gx{fill:none;stroke:var(--ink);stroke-width:2.5}
+.gate.act{fill:var(--soft);stroke:var(--on);stroke-width:4}
+.gx.act{stroke:var(--on);stroke-width:4}
+.gt{font:700 14px Geist,sans-serif;fill:var(--ink);text-anchor:middle}
+.bub circle{fill:var(--card);stroke:var(--unk);stroke-width:2}
+.bub text{font:700 15px 'Geist Mono',monospace;text-anchor:middle;fill:var(--mute)}
+.bub.off circle{stroke:var(--off)}.bub.off text{fill:var(--ink)}
+.bub.on circle{fill:var(--on);stroke:var(--on)}.bub.on text{fill:#fff}
+.lab{font:500 18px Geist,sans-serif;fill:var(--ink)}
+.sub{font:400 13px Geist,sans-serif;fill:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.chip{font-size:13px;padding:4px 11px;border-radius:99px;background:var(--bg);color:var(--mute)}
+.chip.done{color:var(--ink)}
+.chip.now{background:var(--on);color:#fff}
+.nar{font-size:18px;line-height:1.5;min-height:5.4em;margin:0}
+.nar b{font-weight:700}
+.guess{display:none;gap:10px;margin-top:12px}
+.guess.show{display:flex}
+.guess button{min-width:88px;min-height:52px;font:700 24px 'Geist Mono',monospace}
+table{border-collapse:collapse;width:100%;font-family:'Geist Mono',monospace;font-size:15px}
+th{font:500 12px Geist,sans-serif;color:var(--mute);padding:4px;text-align:center}
+td{text-align:center;padding:5px 4px;border-top:1px solid var(--line)}
+tr.hi td{background:var(--on);color:#fff;border-color:var(--on)}
+td.o{font-weight:700}
+.tnote{font-size:14px;color:var(--mute);margin:10px 0 0}
+.score{font-size:15px;margin-top:14px}
+.qs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:0;padding:0;list-style:none}
+.qs li{background:var(--card);border-radius:14px;padding:16px;font-size:16px}
+.qs li b{display:block;color:var(--on);font-size:14px;margin-bottom:4px}
+footer{padding-bottom:32px;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>Full adder simulator</h1>
+<p>Eight full adders chained together add two 8-bit numbers. Each one handles one column, right to left, and passes its carry to the next. Press Step and watch the gates work it out.</p>
+</header>
+
+<main>
+<section class="card top">
+ <div class="nums">
+  <div class="grid" id="grid"></div>
+  <p class="res" id="res"></p>
+ </div>
+ <div>
+  <div class="row">
+   <button class="b pri" id="bStep">Step</button>
+   <button class="b" id="bPlay">Play</button>
+   <button class="b" id="bBack">Back</button>
+   <button class="b" id="bReset">Start over</button>
+  </div>
+  <label class="tg" for="pred"><input type="checkbox" id="pred"> Predict mode: guess each gate first</label>
+  <p class="score" id="score"></p>
+  <div class="lbl">Try these</div>
+  <div class="row" id="presets"></div>
+ </div>
+</section>
+
+<section>
+ <div class="card">
+  <div class="dh"><h2 id="dh">Full adder</h2><span id="stepn"></span></div>
+  <div class="scroll"><svg id="svg" viewBox="20 68 940 302" role="img" aria-label="Full adder circuit: two XOR gates, two AND gates and one OR gate"></svg></div>
+  <div class="chips" id="chips"></div>
+  <p class="nar" id="nar" aria-live="polite"></p>
+  <div class="guess" id="guess"><button class="b" data-g="0">0</button><button class="b" data-g="1">1</button></div>
+ </div>
+</section>
+
+<section>
+ <h2>Think about it</h2>
+ <ul class="qs">
+  <li><b>Ripple</b>Try 255 + 1. Why does one carry change every bit of the answer? How many steps does the last carry have to wait for?</li>
+  <li><b>Overflow</b>What is the biggest total 8 bits can hold? Find two numbers that add up to exactly one more than that, and predict the answer before you run it.</li>
+  <li><b>Both ANDs?</b>Can the two AND gates ever output 1 at the same time? Test your answer, then explain why.</li>
+  <li><b>Counting</b>A column adds three bits. The carry and sum together always spell the count of 1s in binary. Find a case for each count: 0, 1, 2 and 3.</li>
+ </ul>
+</section>
+</main>
+<footer>Keyboard: right arrow steps forward, left arrow steps back, space plays or pauses.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const LAST=48,COLS=[8,7,6,5,4,3,2,1,0];
+const NAME={2:'first XOR gate',3:'first AND gate',4:'second XOR gate',5:'second AND gate',6:'OR gate'};
+const OUT={2:'p',3:'g',4:'s',5:'q',6:'o'};
+const INS={2:['a','b'],3:['a','b'],4:['p','c'],5:['p','c'],6:['g','q']};
+const GID={2:'x1',3:'a1',4:'x2',5:'a2',6:'or'};
+const TYPE={x1:'XOR',a1:'AND',x2:'XOR',a2:'AND',or:'OR'};
+const RULE={XOR:(x,y)=>x^y,AND:(x,y)=>x&y,OR:(x,y)=>x|y};
+const NOTE={XOR:'XOR outputs 1 when its inputs are different.',AND:'AND outputs 1 only when both inputs are 1.',OR:'OR outputs 1 when at least one input is 1.'};
+const STAGE={a:1,b:1,c:1,p:2,g:3,s:4,q:5,o:6};
+const CHIPS=['Read inputs','XOR','AND','XOR = sum','AND','OR = carry'];
+const GATES=[{id:'x1',t:'XOR',x:280,y:110},{id:'a1',t:'AND',x:280,y:330},{id:'x2',t:'XOR',x:520,y:125},{id:'a2',t:'AND',x:520,y:220},{id:'or',t:'OR',x:720,y:290}];
+const WI=[['a','M110 95H286'],['b','M110 125H286'],['c','M110 180H470'],['p','M362 110H526'],['g','M345 330H680V305H726'],['q','M585 220H660V275H726'],['s','M602 125H850'],['o','M792 290H850']];
+const TOP=[['a','M150 95V315H280',[[150,125],[150,180]]],['b','M200 125V345H280',[[200,180]]],['p','M440 110V205H520',[[440,180]]],['c','M470 140V235M470 140H526M470 235H520',[[470,205]]]];
+const DOTS=[['a',150,95],['b',200,125],['c',470,180],['p',440,110]];
+const BUB={a:[128,95],b:[128,125],c:[128,180],p:[400,110],g:[520,330],q:[622,220],s:[740,125],o:[822,290]};
+const PRESETS=[['5 + 3',5,3],['15 + 1',15,1],['255 + 1',255,1],['Random']];
+
+let S={a:45,b:27,step:1,predict:false,score:[0,0]},pending=0,fb='',timer=null;
+
+const calc=()=>{const r=[];let c=0;for(let k=0;k<8;k++){const a=S.a>>k&1,b=S.b>>k&1,p=a^b,g=a&b,s=p^c,q=p&c,o=g|q;r.push({a,b,c,p,g,s,q,o});c=o}return r};
+const pos=t=>t<=0?{k:0,g:0}:{k:Math.floor((t-1)/6),g:(t-1)%6+1};
+const bin=n=>n.toString(2).padStart(8,'0');
+
+function shape(t,x,y){
+ if(t=='AND')return[`M${x} ${y-30}H${x+35}A30 30 0 0 1 ${x+35} ${y+30}H${x}Z`];
+ const o=t=='XOR'?10:0,X=x+o;
+ const body=`M${X} ${y-30}Q${X+20} ${y} ${X} ${y+30}Q${X+50} ${y+30} ${X+72} ${y}Q${X+50} ${y-30} ${X} ${y-30}Z`;
+ return o?[body,`M${x} ${y-30}Q${x+20} ${y} ${x} ${y+30}`]:[body];
+}
+
+function diagram(){
+ const t=pending||S.step,{k,g}=pos(t),r=calc()[k];
+ const st=x=>{if(g<STAGE[x]||(pending&&STAGE[x]==g))return'unk';return(r[x]?'on':'off')+(STAGE[x]==g?' live':'')};
+ const w=(x,d)=>`<path class="w ${st(x)}" d="${d}"/>`;
+ let h=WI.map(([x,d])=>w(x,d)).join('');
+ h+=TOP.map(([x,d,hs])=>hs.map(([hx,hy])=>`<path class="halo" d="M${hx} ${hy-9}V${hy+9}"/>`).join('')+w(x,d)).join('');
+ h+=DOTS.map(([x,cx,cy])=>`<circle class="dot ${st(x)}" cx="${cx}" cy="${cy}" r="5"/>`).join('');
+ h+=GATES.map(G=>{const[body,back]=shape(G.t,G.x,G.y),act=GID[g]==G.id?' act':'';
+  return `<path class="gate${act}" d="${body}"/>${back?`<path class="gx${act}" d="${back}"/>`:''}<text class="gt" x="${G.x+(G.t=='AND'?30:G.t=='XOR'?44:34)}" y="${G.y+5}">${G.t}</text>`}).join('');
+ h+=Object.entries(BUB).map(([x,[cx,cy]])=>{const s=st(x);return `<g class="bub ${s.split(' ')[0]}"><circle cx="${cx}" cy="${cy}" r="12"/><text x="${cx}" y="${cy+5}">${s=='unk'?'?':r[x]}</text></g>`}).join('');
+ const L=(x,y,txt,cls='lab',a='end')=>`<text class="${cls}" x="${x}" y="${y}" text-anchor="${a}">${txt}</text>`;
+ h+=L(104,101,'A')+L(104,131,'B')+L(104,186,'Carry in')+L(104,205,k==0?'always 0 here':`from bit ${k-1}`,'sub');
+  h+=L(860,131,'Sum','lab','start');
+ h+=L(860,296,'Carry','lab','start')+L(860,315,'out','lab','start')+L(860,334,k<7?`to bit ${k+1}`:'overflow','sub','start');
+ $('svg').innerHTML=h;
+ $('dh').textContent=t?`Full adder for bit ${k}, the ${2**k}s column`:'Full adder for bit 0, the 1s column';
+ $('stepn').textContent=`Step ${S.step} of ${LAST}`;
+ $('chips').innerHTML=CHIPS.map((c,i)=>`<span class="chip${i+1==g?' now':i+1<g?' done':''}">${c}</span>`).join('');
+}
+
+function build(){
+ let h='<div></div>'+COLS.map(j=>`<div class="gh" data-col="${j}">${2**j}</div>`).join('')+'<div class="gh">Decimal</div>';
+ h+='<div class="rl">Carry</div>'+COLS.map(j=>`<div class="cy" id="c${j}" data-col="${j}"></div>`).join('')+'<div></div>';
+ for(const[r,lab]of[['a','A'],['b','+ B']]){
+  h+=`<div class="rl">${lab}</div><div></div>`+COLS.slice(1).map(j=>`<button class="bit" id="${r}${j}" data-r="${r}" data-k="${j}" data-col="${j}" aria-label="${r.toUpperCase()} bit ${j}"></button>`).join('')+`<input id="d${r}" type="number" min="0" max="255" inputmode="numeric" aria-label="${r.toUpperCase()} in decimal">`;
+ }
+ h+='<div class="rule"></div><div class="rl">Sum</div>'+COLS.map(j=>`<div class="sm" id="s${j}" data-col="${j}"></div>`).join('')+'<div class="dec" id="ds"></div>';
+ $('grid').innerHTML=h;
+ $('presets').innerHTML=PRESETS.map((p,i)=>`<button class="b" data-p="${i}">${p[0]}</button>`).join('');
+
+ $('grid').addEventListener('click',e=>{const b=e.target.closest('.bit');if(!b)return;S[b.dataset.r]^=1<<+b.dataset.k;setNums()});
+ for(const r of['a','b'])$('d'+r).addEventListener('input',e=>{const v=parseInt(e.target.value,10);if(Number.isNaN(v))return;S[r]=Math.max(0,Math.min(255,v));setNums()});
+ for(const r of['a','b'])$('d'+r).addEventListener('change',e=>{e.target.value=S[r]});
+ $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRESETS[+b.dataset.p];
+  if(p[1]==null){S.a=Math.floor(Math.random()*256);S.b=Math.floor(Math.random()*256)}else{S.a=p[1];S.b=p[2]}
+  $('da').value=S.a;$('db').value=S.b;setNums()});
+ $('bReset').onclick=()=>{stop();go(0)};
+ $('bBack').onclick=back;
+ $('bStep').onclick=()=>{stop();fwd()};
+ $('bPlay').onclick=()=>timer?stop():play();
+ $('pred').onchange=e=>{S.predict=e.target.checked;if(!S.predict&&pending){pending=0}render()};
+ $('guess').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)guess(+b.dataset.g)});
+ document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea'))return;
+  if(e.key=='ArrowRight'){e.preventDefault();stop();fwd()}
+  else if(e.key=='ArrowLeft'){e.preventDefault();back()}
+  else if(e.key==' '&&!e.target.matches('button')){e.preventDefault();timer?stop():play()}
+ });
+}
+
+function setNums(){stop();pending=0;fb='';S.step=0;render()}
+function go(n){pending=0;fb='';S.step=Math.max(0,Math.min(LAST,n));render()}
+function back(){stop();if(pending){pending=0;fb='';render();return}go(S.step-1)}
+function fwd(){
+ if(pending)return;
+ if(S.step>=LAST){stop();return}
+ const t=S.step+1;
+ if(S.predict&&pos(t).g>=2){pending=t;fb='';stop();render();return}
+ S.step=t;fb='';render();
+}
+function guess(v){
+ if(!pending)return;
+ const{k,g}=pos(pending),ans=calc()[k][OUT[g]];
+ S.score[1]++;if(v==ans)S.score[0]++;
+ fb=v==ans?'<b>Correct!</b> ':`<b>Not quite.</b> It outputs ${ans}. `;
+ S.step=pending;pending=0;render();
+}
+function play(){
+ if(S.step>=LAST)go(0);
+ timer=setInterval(()=>{fwd();if(S.step>=LAST||pending)stop()},1100);
+ $('bPlay').textContent='Pause';
+}
+function stop(){if(timer)clearInterval(timer);timer=null;$('bPlay').textContent='Play'}
+
+function story(){
+ const st=S.step;
+ if(pending){const{k,g}=pos(pending),r=calc()[k],[x,y]=INS[g];return `<b>Predict.</b> Bit ${k}: the ${NAME[g]} gets ${r[x]} and ${r[y]}. What will it output?`}
+ if(st==0)return'Set A and B by clicking the bits or typing a number from 0 to 255. Then press <b>Step</b>. The adder starts at the right, in the 1s column, just like adding on paper.';
+ const{k,g}=pos(st),r=calc()[k];let m='';
+ if(g==1)m=`<b>Bit ${k}, the ${2**k}s column.</b> The adder reads three inputs: A = ${r.a}, B = ${r.b}, and carry in = ${r.c}${k==0?' (the first column never has a carry coming in).':`, which came from bit ${k-1}.`}`;
+ if(g==2)m=`First XOR gate (1 when the inputs are different): are A and B different? ${r.a} XOR ${r.b} = <b>${r.p}</b>.`;
+ if(g==3)m=`First AND gate (1 only when both inputs are 1): are A and B both 1? ${r.a} AND ${r.b} = <b>${r.g}</b>.`+(r.g?' 1 + 1 = 2, so this column already has to carry.':'');
+ if(g==4)m=`Second XOR gate: ${r.p} XOR carry in ${r.c} = <b>${r.s}</b>. That is the sum bit for this column.`;
+ if(g==5)m=`Second AND gate: ${r.p} AND carry in ${r.c} = <b>${r.q}</b>.`+(r.q?' One of A or B plus the carry in makes 2, so that needs a carry too.':'');
+ if(g==6){const n=r.a+r.b+r.c;m=`OR gate (1 when either input is 1): ${r.g} OR ${r.q} = <b>${r.o}</b>. Check: ${r.a} + ${r.b} + ${r.c} = ${n}, which is ${r.o}${r.s} in binary, so carry ${r.o} and sum ${r.s}. `+(k<7?`The carry travels left into bit ${k+1}.`:r.o?'There is no bit 8 to catch this carry!':'Nothing carries past bit 7.')}
+ if(st==LAST){const t=S.a+S.b;m+=t>255?` <b>Done: ${S.a} + ${S.b} = ${t}.</b> That needs 9 bits. An 8-bit adder keeps only ${t&255}, so the answer is wrong unless something catches the carry. That is overflow.`:` <b>Done: ${S.a} + ${S.b} = ${t}.</b> It fits in 8 bits.`}
+ return fb+m;
+}
+
+function grid(){
+ const R=calc(),st=S.step,t=pending||st,{k}=pos(t),cur=t>0?k:-1;
+ document.querySelectorAll('#grid [data-col]').forEach(e=>e.classList.toggle('cur',+e.dataset.col==cur));
+ for(let j=0;j<8;j++)for(const r of['a','b']){const e=$(r+j),x=S[r]>>j&1;e.textContent=x;e.classList.toggle('one',!!x)}
+ for(let j=0;j<=8;j++){
+  const kn=j==0||st>=j*6,v=j?R[j-1].o:0,c=$('c'+j);
+  c.textContent=kn?v:'';c.classList.toggle('k1',kn&&!!v);
+  const s=$('s'+j),sk=j==8?st>=LAST:st>=j*6+4,sv=j==8?R[7].o:R[j].s;
+  s.textContent=sk?(j==8&&!sv?'':sv):'?';s.classList.toggle('k',sk);s.classList.toggle('k1',sk&&!!sv);
+  if(j==8)s.style.visibility=sk&&sv?'visible':'hidden';
+ }
+ for(const r of['a','b'])if(document.activeElement!==$('d'+r))$('d'+r).value=S[r];
+ $('ds').textContent=st>=LAST?S.a+S.b:'';
+ const done=Math.min(8,Math.floor(st/6));
+ $('res').innerHTML=st>=LAST?`<b>${bin(S.a)} + ${bin(S.b)} = ${(S.a+S.b).toString(2)}</b> (${S.a} + ${S.b} = ${S.a+S.b})${S.a+S.b>255?'. Overflow: the 9th bit does not fit.':''}`:`Columns finished: ${done} of 8`;
+}
+
+function render(){
+ diagram();grid();
+ $('nar').innerHTML=story();
+ $('guess').classList.toggle('show',!!pending);
+ $('bBack').disabled=S.step==0&&!pending;
+ $('bStep').disabled=S.step>=LAST||!!pending;
+ $('pred').checked=S.predict;
+ $('score').textContent=S.predict?`Predictions right: ${S.score[0]} of ${S.score[1]}`:'';
+}
+
+let built=false;
+function start(d){
+ if(d&&typeof d=='object'){
+  for(const key of['a','b','step'])if(Number.isInteger(d[key]))S[key]=d[key];
+  S.a&=255;S.b&=255;S.step=Math.max(0,Math.min(LAST,S.step));
+  if(typeof d.predict=='boolean')S.predict=d.predict;
+  if(Array.isArray(d.score)&&d.score.length==2)S.score=d.score.map(n=>n|0);
+ }
+ if(!built){build();built=true}
+ render();
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({a:S.a,b:S.b,step:S.step,predict:S.predict,score:S.score}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
